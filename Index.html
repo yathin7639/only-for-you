@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM OVERRIDE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;900&family=Orbitron:wght@500;900&family=Rock+Salt&display=swap" rel="stylesheet">
+    <style>
+        /* --- CORE SETTINGS --- */
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-purple: #bc13fe;
+            --bg-dark: #050505;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* --- BACKGROUND FX --- */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
+            background-size: 100% 4px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* --- SLIDE SYSTEM --- */
+        .slide {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.77, 0, 0.175, 1);
+            transform: scale(0.9);
+            filter: blur(10px);
+        }
+
+        .slide.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: scale(1);
+            filter: blur(0);
+            z-index: 5;
+        }
+
+        /* --- SLIDE 1: THE LOCK --- */
+        #slide1 { background: radial-gradient(circle, #1a1a1a 0%, #000000 100%); }
+        
+        .glitch-wrapper {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .glitch-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4rem;
+            font-weight: 900;
+            letter-spacing: 5px;
+            position: relative;
+            color: white;
+            mix-blend-mode: lighten;
+            text-align: center;
+        }
+
+        .glitch-text::before, .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+        }
+
+        .glitch-text::before {
+            left: 2px;
+            text-shadow: -2px 0 var(--neon-pink);
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim-2 3s infinite linear alternate-reverse;
+        }
+
+        .glitch-text::after {
+            left: -2px;
+            text-shadow: -2px 0 var(--neon-blue);
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2.5s infinite linear alternate-reverse;
+        }
+
+        .btn-start {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-family: 'Orbitron', sans-serif;
+            background: transparent;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .btn-start:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 40px var(--neon-blue);
+        }
+
+        /* --- SLIDE 2: THE DATA --- */
+        #slide2 { background: #000; }
+        
+        .terminal {
+            width: 80%;
+            max-width: 600px;
+            text-align: left;
+            font-family: 'Courier New', monospace;
+            color: #0f0;
+            font-size: 1.2rem;
+            line-height: 1.5;
+        }
+
+        .loading-bar {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            margin: 20px 0;
+            position: relative;
+        }
+        .progress {
+            position: absolute;
+            top: 0; left: 0;
+            height: 100%;
+            background: #0f0;
+            width: 0%;
+            transition: width 3s linear;
+            box-shadow: 0 0 10px #0f0;
+        }
+
+        /* --- SLIDE 3: THE EMOTION --- */
+        #slide3 {
+            background: linear-gradient(45deg, #100010, #000);
+        }
+
+        /* This is the SCRAMBLE TEXT Target */
+        .scramble-header {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--neon-pink);
+            margin-bottom: 30px;
+            text-align: center;
+            min-height: 60px; /* Prevent jump */
+            text-shadow: 0 0 20px var(--neon-pink);
+        }
+
+        .emotional-text {
+            width: 85%;
+            text-align: center;
+            font-size: 1.05rem;
+            line-height: 1.8;
+            opacity: 0;
+            transform: translateY(20px);
+            font-weight: 300;
+        }
+
+        .emotional-text strong {
+            color: var(--neon-blue);
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .emotional-text.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 1s ease;
+        }
+
+        .status-box {
+            margin-top: 30px;
+            border: 1px solid var(--neon-blue);
+            padding: 10px 20px;
+            color: var(--neon-blue);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+            text-transform: uppercase;
+        }
+
+        /* --- SLIDE 4: THE REVEAL --- */
+        #slide4 {
+            background: #000;
+            overflow: hidden;
+        }
+
+        .loading-year {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-blue);
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            text-align: center;
+            animation: flash 1s infinite;
+        }
+
+        .celebration-content {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+        }
+
+        /* ANIMATED GRADIENT TEXT */
+        .animated-gradient-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4rem;
+            text-transform: uppercase;
+            text-align: center;
+            line-height: 1.1;
+            
+            /* The Magic Gradient */
+            background: linear-gradient(
+                90deg, 
+                var(--neon-blue), 
+                var(--neon-pink), 
+                #ffffff, 
+                var(--neon-blue)
+            );
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientMove 3s linear infinite;
+            filter: drop-shadow(0 0 20px rgba(0, 243, 255, 0.5));
+        }
+
+        .sub-title {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 6px;
+            color: white;
+            text-transform: uppercase;
+            border-top: 1px solid var(--neon-purple);
+            padding-top: 15px;
+            margin-top: 10px;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        @keyframes glitch-anim-2 {
+            0% { clip: rect(35px, 9999px, 90px, 0); }
+            20% { clip: rect(10px, 9999px, 20px, 0); }
+            40% { clip: rect(80px, 9999px, 15px, 0); }
+            60% { clip: rect(20px, 9999px, 90px, 0); }
+            80% { clip: rect(10px, 9999px, 60px, 0); }
+            100% { clip: rect(50px, 9999px, 40px, 0); }
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .next-btn {
+            margin-top: 40px;
+            padding: 10px 30px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            cursor: pointer;
+            border-radius: 30px;
+            transition: all 0.3s;
+            opacity: 0;
+            animation: fadeIn 1s forwards 2s;
+        }
+        .next-btn:hover { background: white; color: black; }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        #canvas { position: absolute; top:0; left:0; width:100%; height:100%; z-index: 1; }
+
+    </style>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+
+    <div id="slide1" class="slide active">
+        <div class="glitch-wrapper">
+            <div class="glitch-text" data-text="IDENTITY">IDENTITY</div>
+        </div>
+        <p style="letter-spacing: 3px; margin-bottom: 20px; color:#aaa;">UNKNOWN SIGNAL DETECTED</p>
+        <button class="btn-start" onclick="goToSlide(2)">DECRYPT MESSAGE</button>
+    </div>
+
+    <div id="slide2" class="slide">
+        <div class="terminal">
+            <p>> ANALYZING CONNECTION...</p>
+            <p style="color:red;">> ERROR: LOGIC NOT FOUND.</p>
+            <p>> SEARCHING DATABASE...</p>
+            <div class="loading-bar"><div class="progress" id="progressBar"></div></div>
+            <div id="logOutput"></div>
+        </div>
+        <button class="next-btn" id="btn2" onclick="goToSlide(3)">VIEW RESULTS</button>
+    </div>
+
+    <div id="slide3" class="slide">
+        <div class="scramble-header" id="scramble1"></div> 
+        
+        <div class="emotional-text">
+            DATA ANALYSIS COMPLETE: We share a connection that cannot be defined by simple words. 
+            We've hacked the lowest lows and celebrated the highest ups.<br><br>
+            Here is the absolute truth: <strong>If the world glitches and turns against you, I am right beside you.</strong><br>
+            And I know if the world turns against me, you've got my back.
+        </div>
+        
+        <div class="status-box">
+            STATUS: US VS THE UNIVERSE
+        </div>
+
+        <button class="next-btn" onclick="goToSlide(4)">ACCEPT FATE</button>
+    </div>
+
+    <div id="slide4" class="slide">
+        <canvas id="canvas"></canvas>
+        
+        <div id="loadingYear" class="loading-year">
+            UPLOADING NEXT CHAPTER...
+        </div>
+
+        <div id="celebrationContent" class="celebration-content">
+            <div class="animated-gradient-text">HAPPY<br>NEW YEAR</div>
+            <div class="sub-title">ANOTHER 365 DAYS OF CHAOS.</div>
+        </div>
+    </div>
+
+    <script>
+        // --- SCRAMBLE TEXT CLASS ---
+        class TextScramble {
+            constructor(el) {
+                this.el = el;
+                this.chars = '!<>-_\\/[]{}—=+*^?#________';
+                this.update = this.update.bind(this);
+            }
+            setText(newText) {
+                const oldText = this.el.innerText;
+                const length = Math.max(oldText.length, newText.length);
+                const promise = new Promise((resolve) => this.resolve = resolve);
+                this.queue = [];
+                for (let i = 0; i < length; i++) {
+                    const from = oldText[i] || '';
+                    const to = newText[i] || '';
+                    const start = Math.floor(Math.random() * 40);
+                    const end = start + Math.floor(Math.random() * 40);
+                    this.queue.push({ from, to, start, end });
+                }
+                cancelAnimationFrame(this.frameRequest);
+                this.frame = 0;
+                this.update();
+                return promise;
+            }
+            update() {
+                let output = '';
+                let complete = 0;
+                for (let i = 0, n = this.queue.length; i < n; i++) {
+                    let { from, to, start, end, char } = this.queue[i];
+                    if (this.frame >= end) {
+                        complete++;
+                        output += to;
+                    } else if (this.frame >= start) {
+                        if (!char || Math.random() < 0.28) {
+                            char = this.randomChar();
+                            this.queue[i].char = char;
+                        }
+                        output += `<span style="color: #444">${char}</span>`;
+                    } else {
+                        output += from;
+                    }
+                }
+                this.el.innerHTML = output;
+                if (complete === this.queue.length) {
+                    this.resolve();
+                } else {
+                    this.frameRequest = requestAnimationFrame(this.update);
+                    this.frame++;
+                }
+            }
+            randomChar() {
+                return this.chars[Math.floor(Math.random() * this.chars.length)];
+            }
+        }
+
+        // --- NAVIGATION LOGIC ---
+        function goToSlide(slideNum) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById('slide' + slideNum);
+            target.classList.add('active');
+
+            if (slideNum === 2) {
+                runTerminalEffect();
+            }
+            if (slideNum === 3) {
+                // TRIGGER SCRAMBLE EFFECT
+                const el = document.getElementById('scramble1');
+                const fx = new TextScramble(el);
+                fx.setText('PROTOCOL: RIDE OR DIE'); // THE TEXT TO REVEAL
+
+                setTimeout(() => {
+                    document.querySelector('.emotional-text').classList.add('visible');
+                }, 1500);
+            }
+            if (slideNum === 4) {
+                startNewYearSequence();
+            }
+        }
+
+        function runTerminalEffect() {
+            const logs = [
+                "> MATCH FOUND: 100%",
+                "> CAUSE OF DEATH: LAUGHTER,CUTNESS ",
+                "> LOYALTY LEVEL: OFF THE CHARTS",
+                "> SHARED TRAUMA: DETECTED",
+                "> CONCLUSION: SOUL SISTER"
+            ];
+            setTimeout(() => { document.getElementById('progressBar').style.width = "100%"; }, 100);
+            let delay = 800;
+            const logDiv = document.getElementById('logOutput');
+            logDiv.innerHTML = "";
+            logs.forEach((log, index) => {
+                setTimeout(() => {
+                    logDiv.innerHTML += `<div>${log}</div>`;
+                }, delay * (index + 1));
+            });
+        }
+
+        // --- NEW YEAR REVEAL ---
+        function startNewYearSequence() {
+            startFireworks();
+            setTimeout(() => {
+                document.getElementById('loadingYear').style.display = 'none';
+                const content = document.getElementById('celebrationContent');
+                content.style.display = 'flex';
+                content.style.animation = 'popIn 0.8s forwards';
+                
+                // Firework Burst
+                const canvas = document.getElementById('canvas');
+                const colors = ['#00f3ff', '#ff00ff', '#bc13fe', '#ffffff'];
+                for (let i = 0; i < 100; i++) {
+                     window.particles.push(new window.Particle(canvas.width/2, canvas.height/2, colors[Math.floor(Math.random() * colors.length)]));
+                }
+            }, 2000);
+        }
+
+        // --- FIREWORKS ---
+        function startFireworks() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            window.particles = [];
+            
+            window.Particle = function(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                this.velocity = { x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 8 };
+                this.alpha = 1; this.friction = 0.96;
+            }
+            window.Particle.prototype.draw = function() {
+                ctx.globalAlpha = this.alpha; ctx.fillStyle = this.color; ctx.beginPath();
+                ctx.arc(this.x, this.y, 2, 0, Math.PI * 2); ctx.fill();
+            }
+            window.Particle.prototype.update = function() {
+                this.velocity.x *= this.friction; this.velocity.y *= this.friction;
+                this.x += this.velocity.x; this.y += this.velocity.y;
+                this.alpha -= 0.01; this.draw();
+            }
+            function animate() {
+                requestAnimationFrame(animate);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.1)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                window.particles.forEach((p, i) => {
+                    if (p.alpha > 0) p.update(); else window.particles.splice(i, 1);
+                });
+            }
+            setInterval(() => {
+                const colors = ['#00f3ff', '#ff00ff', '#bc13fe', '#ffffff'];
+                for (let i = 0; i < 30; i++) {
+                    window.particles.push(new window.Particle(Math.random()*canvas.width, Math.random()*canvas.height, colors[Math.floor(Math.random() * colors.length)]));
+                }
+            }, 800);
+            animate();
+        }
+    </script>
+</body>
+</html>
